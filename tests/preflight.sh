@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ShairDisplay All-in-One — preflight & compatibility test
 #
-# Usage: tests/preflight.sh [--report FILE] [--no-report]
+# Usage: tests/preflight.sh [--report FILE] [--no-report] [--quiet]
 #
 # Checks hardware, OS, build features, services, ports, HTTP API, D-Bus MPRIS,
 # NQPTP shared memory and ALSA configuration. Writes a shareable report
@@ -13,11 +13,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPORT=""
 WRITE_REPORT=1
+QUIET=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --report) REPORT="${2:-}"; shift 2 ;;
     --report=*) REPORT="${1#*=}"; shift ;;
     --no-report) WRITE_REPORT=0; shift ;;
+    --quiet) QUIET=1; shift ;;
     -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
@@ -30,6 +32,9 @@ if [ -n "$REPORT" ] && [ "$WRITE_REPORT" -eq 1 ]; then
   mkdir -p "$(dirname "$REPORT")"
   exec > >(tee "$REPORT") 2>&1
 fi
+if [ "$QUIET" -eq 1 ]; then
+  exec >/dev/null
+fi
 
 PASS=0; WARN=0; FAIL=0
 pass() { PASS=$((PASS + 1)); printf 'PASS  %s\n' "$*"; }
@@ -38,9 +43,18 @@ fail() { FAIL=$((FAIL + 1)); printf 'FAIL  %s\n' "$*"; }
 info() { printf 'INFO  %s\n' "$*"; }
 section() { printf '\n[%s]\n' "$*"; }
 
-VERSION="$(tr -d '[:space:]' < "$ROOT_DIR/VERSION" 2>/dev/null || echo unknown)"
-# shellcheck source=/dev/null
-[ -f "$ROOT_DIR/vendor/upstream.env" ] && . "$ROOT_DIR/vendor/upstream.env"
+VERSION="unknown"
+# When run from a checkout, metadata lives at the repo root; when installed
+# (e.g. /usr/bin/shairdisplay-preflight from the .deb), it lives in the doc dir.
+for DATA_DIR in "$ROOT_DIR" "/usr/share/doc/shairdisplay-all-in-one"; do
+  if [ "$VERSION" = "unknown" ] && [ -r "$DATA_DIR/VERSION" ]; then
+    VERSION="$(tr -d '[:space:]' < "$DATA_DIR/VERSION")"
+  fi
+  if [ -z "${SHAIRPORT_SYNC_TAG:-}" ] && [ -r "$DATA_DIR/vendor/upstream.env" ]; then
+    # shellcheck source=/dev/null
+    . "$DATA_DIR/vendor/upstream.env"
+  fi
+done
 
 echo "ShairDisplay All-in-One — Preflight & Compatibility Report"
 echo "============================================================"

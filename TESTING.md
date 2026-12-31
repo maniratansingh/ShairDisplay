@@ -73,8 +73,10 @@ Every run writes a shareable text report (default:
 | Vendored NQPTP + Shairport Sync build from `vendor/` | PASS (clean build with autoreconf/configure/make) |
 | `.deb` build (`packaging/deb/build-deb.sh`) | PASS — `shairdisplay-all-in-one_1.0.0+shairport5.9.1.ga3d52b80+nqptp1.2.9-1_arm64.deb` (3.0 MB `.deb`, 12.6 MB installed) built on the reference Pi from the vendored sources |
 | `apt install` of the built `.deb` on the reference Pi | PASS — `apt-get install` exit 0, `Status: install ok installed`; all 3 services active; installed `shairdisplay-preflight` = 25/25 checks pass |
-| Static apt repository (`packaging/apt/build-apt-repo.sh`) | _filled in below after the publish/upgrade test_ |
-| `apt update && apt upgrade` from the published repository | _filled in below after the publish/upgrade test_ |
+| GitHub Actions publish (`.github/workflows/all-in-one-publish.yml`) | PASS — run `52915766886` (1m 26s, arm64 `debian:trixie` container): checked upstream, bumped revision to `-2`, built the `.deb`, built the apt repo and pushed it to `gh-pages:/apt`; revision bump committed back to `all-in-one` as `c3885a5` |
+| Published apt repository over HTTPS | PASS — `https://maniratansingh.github.io/ShairDisplay/apt/dists/stable/Release` and `.../main/binary-arm64/Packages` reachable; `Packages` offers `1.0.0+shairport5.9.1.ga3d52b80+nqptp1.2.9-2`; the existing demo site at `/ShairDisplay/` still returns HTTP 200 |
+| `apt update` / `apt-cache policy` on the reference Pi | PASS — source `deb [trusted=yes] https://maniratansingh.github.io/ShairDisplay/apt stable main` fetched; installed `-1`, candidate `-2` from the repository |
+| `apt upgrade` from the published repository | PASS — on the reference Pi the package upgraded `1.0.0+shairport5.9.1.ga3d52b80+nqptp1.2.9-1` → `-2` fetched from `https://maniratansingh.github.io/ShairDisplay/apt` during `apt-get upgrade`; all 3 services stayed active and `shairdisplay-preflight` passed 25/25 afterwards |
 | Live AirPlay playback (iPhone → receiver → kiosk UI) | **Manual step** — requires an AirPlay sender; see below |
 
 ### Manual check — live AirPlay 2 playback
