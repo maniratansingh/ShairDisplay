@@ -49,7 +49,7 @@ jobs:
             libplist-dev libssl-dev libavahi-client-dev libasound2-dev libpopt-dev libconfig-dev \
             libsodium-dev libgcrypt20-dev uuid-dev libavutil-dev libavcodec-dev libavformat-dev \
             libswresample-dev libglib2.0-dev libdbus-1-dev libsystemd-dev libcap-dev libsoxr-dev \
-            libplist-utils python3 nodejs npm
+            libplist-utils xxd python3 nodejs npm
 
       - name: Checkout all-in-one branch
         uses: actions/checkout@v5
