@@ -1,0 +1,71 @@
+#!/bin/sh
+# postinst script for shairdisplay-all-in-one
+set -e
+
+PKG=shairdisplay-all-in-one
+
+# 1) System user/group for Shairport Sync (same layout as the reference Pi)
+if ! getent group shairport-sync >/dev/null 2>&1; then
+  groupadd --system shairport-sync 2>/dev/null || true
+fi
+if ! id -u shairport-sync >/dev/null 2>&1; then
+  useradd --system --gid shairport-sync --home-dir /run/shairport-sync \
+    --shell /usr/sbin/nologin --no-create-home shairport-sync 2>/dev/null || true
+fi
+usermod -aG audio shairport-sync >/dev/null 2>&1 || true
+
+# 2) Install the reference config only when there is none (never overwrite a user's config)
+if [ ! -e /etc/shairport-sync.conf ] && [ -f "/usr/share/doc/$PKG/shairport-sync.conf.reference" ]; then
+  install -m 644 "/usr/share/doc/$PKG/shairport-sync.conf.reference" /etc/shairport-sync.conf
+fi
+
+# 3) Pick the desktop user (first regular account, uid >= 1000) for the UI service
+#    and the kiosk autostart; write a systemd drop-in so the unit is user-agnostic.
+DESKTOP_USER="$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $1; exit }')"
+if [ -n "$DESKTOP_USER" ]; then
+  DESKTOP_GROUP="$(id -gn "$DESKTOP_USER" 2>/dev/null || echo "$DESKTOP_USER")"
+  DESKTOP_HOME="$(getent passwd "$DESKTOP_USER" | cut -d: -f6)"
+  install -d -m 755 /etc/systemd/system/airplay-dashboard.service.d
+  printf '[Service]\nUser=%s\nGroup=%s\n' "$DESKTOP_USER" "$DESKTOP_GROUP" \
+    > /etc/systemd/system/airplay-dashboard.service.d/user.conf
+  chown -R "$DESKTOP_USER:$DESKTOP_GROUP" /opt/airplay-dashboard 2>/dev/null || true
+
+  if [ -d "$DESKTOP_HOME" ]; then
+    install -d -o "$DESKTOP_USER" -g "$DESKTOP_GROUP" \
+      "$DESKTOP_HOME/.config/labwc" "$DESKTOP_HOME/.config/autostart" "$DESKTOP_HOME/Desktop"
+    if [ -x /opt/airplay-dashboard/launch-display.sh ]; then
+      if [ ! -f "$DESKTOP_HOME/.config/labwc/autostart" ] || ! grep -q "launch-display.sh" "$DESKTOP_HOME/.config/labwc/autostart"; then
+        echo "/bin/bash /opt/airplay-dashboard/launch-display.sh >/dev/null 2>&1 &" >> "$DESKTOP_HOME/.config/labwc/autostart"
+        chmod +x "$DESKTOP_HOME/.config/labwc/autostart"
+        chown "$DESKTOP_USER:$DESKTOP_GROUP" "$DESKTOP_HOME/.config/labwc/autostart"
+      fi
+    fi
+    if [ -f "$DESKTOP_HOME/.config/labwc/rc.xml" ] && ! grep -q 'identifier="chromium"' "$DESKTOP_HOME/.config/labwc/rc.xml"; then
+      sed -i '/<windowRules>/a \    <windowRule identifier="chromium" serverDecoration="no">\n      <action name="Maximize" />\n    </windowRule>\n    <windowRule identifier="chrome-*" serverDecoration="no">\n      <action name="Maximize" />\n    </windowRule>' \
+        "$DESKTOP_HOME/.config/labwc/rc.xml" 2>/dev/null || true
+    fi
+    if [ -f /opt/airplay-dashboard/airplay-dashboard.desktop ]; then
+      cp /opt/airplay-dashboard/airplay-dashboard.desktop "$DESKTOP_HOME/Desktop/"
+      cp /opt/airplay-dashboard/airplay-dashboard.desktop "$DESKTOP_HOME/.config/autostart/"
+      chmod +x "$DESKTOP_HOME/Desktop/airplay-dashboard.desktop" \
+        "$DESKTOP_HOME/.config/autostart/airplay-dashboard.desktop" 2>/dev/null || true
+      chown "$DESKTOP_USER:$DESKTOP_GROUP" \
+        "$DESKTOP_HOME/Desktop/airplay-dashboard.desktop" \
+        "$DESKTOP_HOME/.config/autostart/airplay-dashboard.desktop" 2>/dev/null || true
+    fi
+  fi
+fi
+
+# 4) Enable and (re)start the services on configure/upgrade
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  systemctl enable nqptp.service shairport-sync.service airplay-dashboard.service >/dev/null 2>&1 || true
+  if [ "$1" = "configure" ]; then
+    systemctl restart nqptp.service >/dev/null 2>&1 || true
+    sleep 1
+    systemctl restart shairport-sync.service >/dev/null 2>&1 || true
+    systemctl restart airplay-dashboard.service >/dev/null 2>&1 || true
+  fi
+fi
+
+exit 0

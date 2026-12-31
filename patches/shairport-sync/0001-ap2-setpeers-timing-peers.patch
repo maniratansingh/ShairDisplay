@@ -1,0 +1,109 @@
+diff --git a/player.h b/player.h
+index dc1fedd1..b858b2ab 100644
+--- a/player.h
++++ b/player.h
+@@ -528,6 +528,7 @@ typedef struct {
+   // it: use copy_ap2_client_name() or get_connection_description().
+   char *ap2_client_name; // needs to be free'd at teardown phase 2
+   pthread_mutex_t ap2_client_name_lock;
++  char *ap2_peer_list;        // space-separated peer IPs from SETPEERS, needs to be free'd
+ #ifdef CONFIG_MRP_RELAY
+   int sender_supports_relay;  // 1 if the SETUP said senderSupportsRelay is true
+   volatile int ap2_record_received; // set when a RECORD (AP2) has been received on this connection
+diff --git a/rtsp.c b/rtsp.c
+index b38a9164..54df62ef 100644
+--- a/rtsp.c
++++ b/rtsp.c
+@@ -678,6 +678,24 @@ void set_client_as_ptp_clock(rtsp_conn_info *conn) {
+   strncat(timing_list_message, "T ", sizeof(timing_list_message) - 1 - strlen(timing_list_message));
+   strncat(timing_list_message, (const char *)&conn->client_ip_string,
+           sizeof(timing_list_message) - 1 - strlen(timing_list_message));
++  if (conn->ap2_peer_list != NULL) {
++    char *copy = strdup(conn->ap2_peer_list);
++    if (copy != NULL) {
++      char *cursor = copy;
++      char *tok = NULL;
++      while ((tok = strsep(&cursor, " ")) != NULL) {
++        if ((tok[0] != '\0') && (strcmp(tok, conn->client_ip_string) != 0)) {
++          size_t rem = sizeof(timing_list_message) - 1 - strlen(timing_list_message);
++          if (rem > strlen(tok) + 1) {
++            strncat(timing_list_message, " ", rem);
++            size_t rem2 = sizeof(timing_list_message) - 1 - strlen(timing_list_message);
++            strncat(timing_list_message, tok, rem2);
++          }
++        }
++      }
++      free(copy);
++    }
++  }
+   ptp_send_control_message_string(timing_list_message);
+ }
+ #endif
+@@ -2315,38 +2333,40 @@ void handle_post(rtsp_conn_info *conn, rtsp_message *req, rtsp_message *resp) {
+ void handle_setpeers(rtsp_conn_info *conn, rtsp_message *req, rtsp_message *resp) {
+   debug_conn(2, conn, "SETPEERS %s Content-Length %d", req->path, req->contentlength);
+   debug_log_rtsp_message(3, "SETPEERS request", req);
+-  /*
+-    char timing_list_message[4096];
+-    timing_list_message[0] = 'T';
+-    timing_list_message[1] = 0;
+-
+-    // ensure the client itself is first -- it's okay if it's duplicated later
+-    strncat(timing_list_message, " ", sizeof(timing_list_message) - 1 -
+-    strlen(timing_list_message)); strncat(timing_list_message, (const char
+-    *)&conn->client_ip_string, sizeof(timing_list_message) - 1 - strlen(timing_list_message));
+-
+-    plist_t addresses_array = NULL;
++  plist_t addresses_array = NULL;
++  if ((req->content != NULL) && (req->contentlength > 0))
+     plist_from_memory(req->content, req->contentlength, &addresses_array);
+-    uint32_t items = plist_array_get_size(addresses_array);
+-    if (items) {
+-      uint32_t item;
+-      for (item = 0; item < items; item++) {
++  if (addresses_array != NULL) {
++    if (plist_get_node_type(addresses_array) == PLIST_ARRAY) {
++      char peers_buf[4000] = "";
++      uint32_t items = plist_array_get_size(addresses_array);
++      for (uint32_t item = 0; item < items; item++) {
+         plist_t n = plist_array_get_item(addresses_array, item);
+-        char *ip_address = NULL;
+-        plist_get_string_val(n, &ip_address);
+-        // debug(1,ip_address);
+-        strncat(timing_list_message, " ",
+-                sizeof(timing_list_message) - 1 - strlen(timing_list_message));
+-        strncat(timing_list_message, ip_address,
+-                sizeof(timing_list_message) - 1 - strlen(timing_list_message));
+-        if (ip_address != NULL)
+-          free(ip_address);
++        if ((n != NULL) && (plist_get_node_type(n) == PLIST_STRING)) {
++          char *ip_address = NULL;
++          plist_get_string_val(n, &ip_address);
++          if (ip_address != NULL) {
++            // Skip unscoped link-local IPv6 addresses; keep routable IPv4 and global IPv6 peers.
++            if ((strncmp(ip_address, "fe80:", 5) != 0) &&
++                (strlen(peers_buf) + strlen(ip_address) + 2 < sizeof(peers_buf))) {
++              if (peers_buf[0] != '\0')
++                strcat(peers_buf, " ");
++              strcat(peers_buf, ip_address);
++            }
++            free(ip_address);
++          }
++        }
+       }
+-      ptp_send_control_message_string(timing_list_message);
++      free(conn->ap2_peer_list);
++      conn->ap2_peer_list = (peers_buf[0] != '\0') ? strdup(peers_buf) : NULL;
+     }
+     plist_free(addresses_array);
+-  */
+-  // set_client_as_ptp_clock(conn);
++  }
++  pthread_rwlock_rdlock(&principal_conn_lock);
++  pthread_cleanup_push(rwlock_unlock, (void *)&principal_conn_lock);
++  if (conn == principal_conn)
++    set_client_as_ptp_clock(conn);
++  pthread_cleanup_pop(1);
+   resp->respcode = 200;
+ }
+ void handle_setpeersx(rtsp_conn_info *conn, rtsp_message *req, rtsp_message *resp) {

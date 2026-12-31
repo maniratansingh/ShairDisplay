@@ -1,0 +1,124 @@
+name: all-in-one publish (deb + apt repo)
+
+on:
+  push:
+    branches: [all-in-one]
+    paths:
+      - 'server.js'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'launch-display.sh'
+      - 'install.sh'
+      - 'install-all-in-one.sh'
+      - 'airplay-dashboard.service'
+      - 'airplay-dashboard.desktop'
+      - 'meter_*.svg'
+      - 'VERSION'
+      - 'CREDITS.md'
+      - 'TESTING.md'
+      - 'LICENSES/**'
+      - 'vendor/**'
+      - 'patches/**'
+      - 'packaging/**'
+      - 'tests/preflight.sh'
+      - '.github/workflows/all-in-one-publish.yml'
+  schedule:
+    # Weekly upstream check: if Mike Brady's Shairport Sync / NQPTP moved, a new
+    # package is built with the upstream update; otherwise it is a UI-only refresh.
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: all-in-one-publish
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    steps:
+      - name: Install build tools and libraries
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential autoconf automake libtool pkg-config dpkg-dev \
+            libplist-dev libssl-dev libavahi-client-dev libasound2-dev libpopt-dev libconfig-dev \
+            libsodium-dev libgcrypt20-dev uuid-dev libavutil-dev libavcodec-dev libavformat-dev \
+            libswresample-dev libglib2.0-dev libdbus-1-dev libsystemd-dev libcap-dev libsoxr-dev \
+            nodejs npm
+
+      - name: Checkout all-in-one branch
+        uses: actions/checkout@v4
+        with:
+          ref: all-in-one
+          fetch-depth: 0
+
+      - name: Configure git identity for release commits
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Refresh vendored upstream sources if Shairport Sync / NQPTP changed
+        id: upstream
+        run: |
+          set +e
+          bash packaging/update-upstream.sh
+          rc=$?
+          set -e
+          if [ "$rc" -eq 3 ]; then
+            echo "::error::A local patch needs manual rebasing against new upstream commits; not publishing."
+            exit 1
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
+          if ! git diff --quiet vendor/; then
+            git add vendor/ patches/
+            git commit -m "chore(upstream): refresh vendored Shairport Sync / NQPTP [skip ci]"
+            git push origin HEAD:all-in-one
+            echo "upstream_updated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "upstream_updated=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Bump package revision
+        id: rev
+        run: |
+          rev="$(bash packaging/apt/bump-revision.sh)"
+          echo "revision=$rev" >> "$GITHUB_OUTPUT"
+          echo "New package revision: $rev"
+
+      - name: Build .deb package
+        run: bash packaging/deb/build-deb.sh
+
+      - name: Build apt repository
+        run: bash packaging/apt/build-apt-repo.sh
+
+      - name: Commit revision bump to all-in-one
+        run: |
+          git add packaging/deb/revision
+          git commit -m "chore(release): bump apt package revision to ${{ steps.rev.outputs.revision }} [skip ci]" || true
+          git push origin HEAD:all-in-one || true
+
+      - name: Publish apt repository to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone --branch gh-pages --depth 1 \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/gh-pages
+          rm -rf /tmp/gh-pages/apt
+          cp -a dist/apt-repo /tmp/gh-pages/apt
+          cd /tmp/gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A apt
+          if git diff --cached --quiet; then
+            echo "apt/ already up to date"
+          else
+            latest="$(ls apt/pool/main/s/shairdisplay-all-in-one/*.deb | sort -V | tail -1 | xargs basename)"
+            git commit -m "apt: publish ${latest}"
+            git push origin gh-pages
+          fi

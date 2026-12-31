@@ -1,0 +1,55 @@
+ShairDisplay All-in-One — Preflight & Compatibility Report
+============================================================
+Generated : 2026-12-31 11:38:37 +0530
+Host      : airplay   User: mrps
+Package   : ShairDisplay all-in-one 1.0.0  (Shairport Sync 5.9-1-ga3d52b80, NQPTP 1.2.9)
+Reference : Raspberry Pi 4 Model B, 8 GB RAM, Debian 13 (trixie), aarch64 — see TESTING.md
+
+[device]
+PASS  Hardware: Raspberry Pi 4 Model B Rev 1.5 — matches the tested reference (Raspberry Pi 4 Model B, 8 GB)
+PASS  Memory: 7818 MB (reference: 8 GB)
+PASS  OS: Debian GNU/Linux 13 (trixie) — matches the tested Debian 13 (trixie)
+PASS  Architecture: aarch64
+INFO  Kernel: 6.18.50+rpt-rpi-v8
+
+[software]
+PASS  shairport-sync binary: /usr/local/bin/shairport-sync
+PASS  shairport-sync features: AirPlay2, ALSA, Avahi, OpenSSL, metadata, dbus, mpris
+PASS  shairport-sync version: 5.9-1-ga3d52b80-dirty-AirPlay2-smi11-OpenSSL-Avahi-ALSA-metadata-dbus-mpris-mrp-sysconfdir:/etc
+PASS  nqptp: Version: 1.2.9-dirty. Shared Memory Interface Version: smi11.
+PASS  Node.js: v20.19.2 (18+ required)
+PASS  npm: 9.2.0
+PASS  Python: Python 3.13.5, Pillow 11.1.0
+PASS  Chromium: Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+PASS  Runtime tools present: wlrctl, xdotool, wlopm, curl, ss
+
+[services]
+PASS  systemd unit nqptp.service is active
+PASS  systemd unit shairport-sync.service is active
+PASS  systemd unit airplay-dashboard.service is active
+
+[network]
+PASS  TCP port 7000 is listening
+PASS  TCP port 8080 is listening
+PASS  ShairDisplay API: /api/health returned status ok
+PASS  ShairDisplay API: /api/status returned success
+INFO  Shairport Sync version as reported by /api/status: 5.9
+
+[telemetry]
+PASS  D-Bus MPRIS name org.mpris.MediaPlayer2.ShairportSync is present
+PASS  D-Bus name org.gnome.ShairportSync is present
+PASS  NQPTP shared memory /dev/shm/nqptp exists
+PASS  Artwork cache /tmp/shairport-sync/.cache/coverart exists
+
+[audio]
+PASS  ALSA output device from /etc/shairport-sync.conf: hw:Headphones (found in aplay -l)
+
+[manual]
+INFO  MANUAL  Live AirPlay 2 playback: stream from an iPhone/iPad/Mac to the receiver, then
+INFO          open http://localhost:8080 — /api/status should report playback 'Playing' with
+INFO          title/artist/artwork, and the kiosk display should update within a second or two.
+
+------------------------------------------------------------
+Summary: 25 checks — 25 passed, 0 warning(s), 0 failed
+Result: PASS — device matches the tested reference configuration.
+Report saved to: tests/reports/reference-raspberry-pi-4-8gb-2026-12-31.txt

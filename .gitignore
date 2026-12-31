@@ -10,3 +10,11 @@ Thumbs.db
 # Chromium profile & cache
 chromium-profile/
 .cache/
+
+# All-in-One packaging
+dist/
+tests/reports/preflight-*.txt
+preflight-*.txt
+
+# macOS resource forks
+._*

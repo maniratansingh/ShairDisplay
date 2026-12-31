@@ -13,9 +13,13 @@ INSTALL_DIR="/opt/airplay-dashboard"
 CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # 1. Install required system packages
-echo "--> Installing system packages (Node.js, Python Pillow, wlrctl, xdotool, wlopm)..."
-sudo apt-get update
-sudo apt-get install -y nodejs npm python3-pil wlrctl xdotool curl wlopm
+if [ "${SKIP_APT:-0}" = "1" ]; then
+  echo "--> Skipping apt package installation (SKIP_APT=1)"
+else
+  echo "--> Installing system packages (Node.js, Python Pillow, wlrctl, xdotool, wlopm)..."
+  sudo apt-get update
+  sudo apt-get install -y nodejs npm python3-pil wlrctl xdotool curl wlopm chromium
+fi
 
 # 2. Deploy to /opt/airplay-dashboard if not already running there
 if [ "$CURRENT_DIR" != "$INSTALL_DIR" ]; then

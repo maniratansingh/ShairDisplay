@@ -19,6 +19,61 @@ Designed for dedicated 22-inch 1080p desktop monitors, wall-mounted displays, an
 
 ---
 
+## 🧩 Three Components, One Package
+
+ShairDisplay is one of **three cooperating pieces**. Each has one job:
+
+| # | Component | Who made it | What it does | GitHub |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | **ShairDisplay** (this repo) | Mani Ratan Singh | The **UI / display layer**: Now Playing screen, artwork colour palette, smooth progress, VU meters, PTP oscilloscope and the kiosk launcher. Reads D-Bus + telemetry and renders it on the HDMI screen. Does **not** handle audio or the AirPlay protocol. | [maniratansingh/ShairDisplay](https://github.com/maniratansingh/ShairDisplay) |
+| 2 | **Shairport Sync** | [Mike Brady](https://github.com/mikebrady) | The **AirPlay / AirPlay 2 audio engine**: advertises the Pi on the network as an AirPlay speaker, negotiates the AirPlay 2 session (RTSP, pairing, encryption, plists), receives and decodes the audio, plays it through ALSA, and publishes metadata over D-Bus. | [mikebrady/shairport-sync](https://github.com/mikebrady/shairport-sync) |
+| 3 | **NQPTP** ("Not Quite PTP") | [Mike Brady](https://github.com/mikebrady) | The **timing daemon that makes AirPlay 2 work**: exchanges PTP-style timing on UDP ports 319/320 and shares clock records through `/dev/shm/nqptp`, enabling AirPlay 2 playback and multi-room/grouped speaker sync. It is **not MQTT**, carries no audio and draws no UI. | [mikebrady/nqptp](https://github.com/mikebrady/nqptp) |
+
+> **How they fit together:** iPhone / iPad / Mac —(AirPlay 2)→ **Shairport Sync** (audio) ⇄ **NQPTP** (timing) —(D-Bus + shared memory)→ **ShairDisplay** (UI on the screen).
+>
+> **A note on "SharePlay":** the Apple streaming protocol enabled here is **AirPlay 2** (often informally called SharePlay). Apple's FaceTime SharePlay is a separate feature. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full explanation of all three components, what each does and what each does **not** do.
+
+### 📦 All-in-One branch (`all-in-one`)
+
+This branch bundles all three components into one package with full credit and license notices ([CREDITS.md](CREDITS.md), [LICENSES/](LICENSES/)):
+
+- `vendor/shairport-sync/` — **Shairport Sync 5.9** by Mike Brady (+ documented local AirPlay 2 timing-peer patch)
+- `vendor/nqptp/` — **NQPTP 1.2.9** by Mike Brady (+ documented local timing-peer patch)
+- repository root — **ShairDisplay** UI by Mani Ratan Singh
+
+**Option A — install with apt (recommended on Raspberry Pi OS / Debian 13 arm64):**
+
+```bash
+echo "deb [trusted=yes] https://maniratansingh.github.io/ShairDisplay/apt stable main" | sudo tee /etc/apt/sources.list.d/shairdisplay.list
+sudo apt update
+sudo apt install shairdisplay-all-in-one        # first time
+sudo apt update && sudo apt upgrade              # future updates (UI + upstream)
+```
+
+**Option B — build & install from source:**
+
+```bash
+git clone -b all-in-one https://github.com/maniratansingh/ShairDisplay.git
+cd ShairDisplay
+./install-all-in-one.sh
+```
+
+**Option C — build the `.deb` / apt repo / source tarball yourself:**
+
+```bash
+./packaging/deb/build-deb.sh            # -> dist/shairdisplay-all-in-one_<ver>_arm64.deb
+./packaging/apt/build-apt-repo.sh       # -> dist/apt-repo/
+./package-all-in-one.sh                 # -> dist/shairdisplay-all-in-one-<version>.tar.gz
+./tests/run-tests.sh                    # syntax checks + preflight compatibility report
+```
+
+**Tested reference device:** Raspberry Pi 4 Model B (Rev 1.5), 8 GB RAM, Debian 13 (trixie), kernel 6.18.50+rpt-rpi-v8, aarch64 — see [TESTING.md](TESTING.md).
+Run `shairdisplay-preflight` (or `tests/preflight.sh`) on any other Raspberry Pi to check compatibility and share the report.
+
+**Updates:** `packaging/update-upstream.sh` checks Mike Brady's Shairport Sync and NQPTP repositories first — if upstream has a new commit it refreshes `vendor/`, re-applies the local patches and builds with it; if upstream is unchanged it ships a **UI-only** update. The apt repository is rebuilt on every push to `all-in-one` (GitHub Actions) and weekly. More in [packaging/README.md](packaging/README.md).
+
+---
+
 ## 📸 Screenshots (Captured Live from Raspberry Pi HDMI Display)
 
 ### Tab 1: Room-Scale Now Playing (Dynamic Ambient Lighting & Smooth Progress)

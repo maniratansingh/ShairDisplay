@@ -1,0 +1,21 @@
+diff --git a/nqptp-message-handlers.c b/nqptp-message-handlers.c
+index e6b864e..94c9e7b 100644
+--- a/nqptp-message-handlers.c
++++ b/nqptp-message-handlers.c
+@@ -158,11 +158,13 @@ void handle_control_port_messages(char *buf, ssize_t recv_len, uint64_t receptio
+                 clock_private_info[i].follow_up_number = 0;
+               }
+ 
+-              // take the first ip and make it the master, permanently
++              // Clear stale SHM master info when a new timing peer list starts while inactive
++              if (client->clock_is_active == 0)
++                update_master_clock_info(client_id, 0, NULL, 0, 0, 0, 0);
+ 
+-              if (ip_list != NULL) {
++              // Register the sender and all supplied timing peers in this client clock table
++              while (ip_list != NULL) {
+                 char *new_ip = strsep(&ip_list, " ");
+-                // look for the IP in the list of clocks, and create an inert entry if not there
+                 if ((new_ip != NULL) && (new_ip[0] != 0)) {
+                   int t = find_clock_source_record(new_ip, clock_private_info);
+                   if (t == -1)

@@ -1,0 +1,10 @@
+#!/bin/sh
+# prerm script for shairdisplay-all-in-one
+set -e
+
+if [ "$1" = "remove" ] || [ "$1" = "deconfigure" ]; then
+  if [ -d /run/systemd/system ]; then
+    systemctl stop airplay-dashboard.service shairport-sync.service nqptp.service >/dev/null 2>&1 || true
+  fi
+fi
+exit 0
