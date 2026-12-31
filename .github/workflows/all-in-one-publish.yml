@@ -52,15 +52,17 @@ jobs:
             nodejs npm
 
       - name: Checkout all-in-one branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: all-in-one
           fetch-depth: 0
 
       - name: Configure git identity for release commits
         run: |
+          git config --global --add safe.directory '*'
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git status --short | head -5
 
       - name: Refresh vendored upstream sources if Shairport Sync / NQPTP changed
         id: upstream
@@ -112,6 +114,7 @@ jobs:
           rm -rf /tmp/gh-pages/apt
           cp -a dist/apt-repo /tmp/gh-pages/apt
           cd /tmp/gh-pages
+          git config --global --add safe.directory '*'
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A apt
