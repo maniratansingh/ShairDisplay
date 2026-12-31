@@ -1,0 +1,14 @@
+Origin: ShairDisplay
+Label: ShairDisplay All-in-One
+Suite: stable
+Codename: stable
+Architectures: arm64
+Components: main
+Description: ShairDisplay All-in-One apt repository
+Date: Thu, 31 Dec 2026 06:27:45 +0000
+MD5Sum:
+ 9e1f5729bd9c56350e43cf077fcfdeb7 2221 main/binary-arm64/Packages
+ 54190a45003c568cd536305874faa80b 1207 main/binary-arm64/Packages.gz
+SHA256:
+ 8c326f94babf5f9c131e8d0c7da2a9f437fc15d96df0c7b0d0b40ca99eb9452f 2221 main/binary-arm64/Packages
+ 3c5d188ecb4eca5049631f25ae811f1881d029866c922c90d80ab388338acc32 1207 main/binary-arm64/Packages.gz

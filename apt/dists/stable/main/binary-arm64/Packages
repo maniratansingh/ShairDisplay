@@ -1,0 +1,20 @@
+Package: shairdisplay-all-in-one
+Version: 1.0.0+shairport5.9.1.ga3d52b80+nqptp1.2.9-2
+Architecture: arm64
+Maintainer: Mani Ratan Singh <maniratanpratapsingh@gmail.com>
+Installed-Size: 13532
+Depends: nodejs, npm, python3, python3-pil, chromium, wlrctl, xdotool, wlopm, curl, alsa-utils, avahi-daemon, dbus, libplist-2.0-4 | libplist3, libaom3,libasound2t64,libatomic1,libavahi-client3,libavahi-common3,libavcodec61,libavutil59,libblkid1,libbrotli1,libbz2-1.0,libcairo-gobject2,libcairo2,libcap2,libcodec2-1.2,libconfig11,libdatrie1,libdav1d7,libdbus-1-3,libdrm2,libexpat1,libffi8,libfontconfig1,libfreetype6,libfribidi0,libgcrypt20,libgdk-pixbuf-2.0-0,libglib2.0-0t64,libgomp1,libgpg-error0,libgraphite2-3,libgsm1,libharfbuzz0b,libhwy1t64,libjpeg62-turbo,libjxl0.11,liblcms2-2,liblzma5,libmount1,libmp3lame0,libnuma1,libogg0,libopenjp2-7,libopus0,libpango-1.0-0,libpangocairo-1.0-0,libpangoft2-1.0-0,libpcre2-8-0,libpixman-1-0,libplist-2.0-4,libpng16-16t64,libpopt0,librav1e0.7,librsvg2-2,libselinux1,libsharpyuv0,libshine3,libsnappy1v5,libsodium23,libsoxr0,libspeex1,libssl3t64,libsvtav1enc2,libswresample5,libsystemd0,libthai0,libtheoradec1,libtheoraenc1,libtwolame0,libuuid1,libva-drm2,libva-x11-2,libva2,libvdpau1,libvorbis0a,libvorbisenc2,libvpx9,libwebp7,libwebpmux3,libx11-6,libx11-xcb1,libx264-164,libx265-215,libxau6,libxcb-dri3-0,libxcb-render0,libxcb-shm0,libxcb1,libxdmcp6,libxext6,libxfixes3,libxml2,libxrender1,libxvidcore4,libzstd1,libzvbi0t64,ocl-icd-libopencl1
+Filename: pool/main/s/shairdisplay-all-in-one/shairdisplay-all-in-one_1.0.0+shairport5.9.1.ga3d52b80+nqptp1.2.9-2_arm64.deb
+Size: 3085128
+MD5sum: 8e7261ff310bc5aeae7df4ae283198df
+SHA1: cde348afb875aaa21d08045149bccd59f1644dd5
+SHA256: b00947446e9b02697b6dcf3e752420502c7fec8f20ef3918864bdd9d65bfd45e
+Section: sound
+Priority: optional
+Homepage: https://github.com/maniratansingh/ShairDisplay
+Description: ShairDisplay All-in-One - AirPlay 2 receiver plus Hi-Fi display UI
+ Bundles Shairport Sync 5.9-1-ga3d52b80 and NQPTP 1.2.9 by Mike Brady
+ (vendored upstream sources under /usr/share/doc/shairdisplay-all-in-one/vendor) with the
+ ShairDisplay web/kiosk UI by Mani Ratan Singh, prebuilt and ready to run on
+ Raspberry Pi OS / Debian 13 arm64.
+
